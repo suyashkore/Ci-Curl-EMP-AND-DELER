@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Registration</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .registration-container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+        }
+        .registration-container h2 {
+            margin-bottom: 30px;
+            color: #333;
+            text-align: center;
+            font-weight: 600;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            font-weight: 500;
+            color: #555;
+            margin-bottom: 8px;
+        }
+        .form-group input,
+        .form-group select {
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px 15px;
+            font-size: 14px;
+        }
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 5px rgba(102, 126, 234, 0.2);
+            outline: none;
+        }
+        .btn-register {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            font-weight: 500;
+            width: 100%;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .btn-register:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.3);
+        }
+        .login-link {
+            text-align: center;
+            margin-top: 20px;
+            color: #666;
+        }
+        .login-link a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .error-message {
+            color: #dc3545;
+            font-size: 12px;
+            margin-top: 5px;
+            display: none;
+        }
+        .success-message {
+            color: #28a745;
+            font-size: 12px;
+            margin-top: 5px;
+            display: none;
+        }
+        .alert {
+            margin-bottom: 20px;
+        }
+        .email-status {
+            font-size: 12px;
+            margin-top: 5px;
+        }
+        .email-exists {
+            color: #dc3545;
+        }
+        .email-available {
+            color: #28a745;
+        }
+    </style>
+</head>
+<body>
+    <div class="registration-container">
+        <h2>User Registration</h2>
+        
+        <div id="alertContainer"></div>
+
+        <form id="registrationForm">
+            <div class="form-group">
+                <label for="first_name">First Name</label>
+                <input type="text" id="first_name" name="first_name" class="form-control" placeholder="Enter first name" required>
+                <div class="error-message" id="error_first_name"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="last_name">Last Name</label>
+                <input type="text" id="last_name" name="last_name" class="form-control" placeholder="Enter last name" required>
+                <div class="error-message" id="error_last_name"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" class="form-control" placeholder="Enter email address" required>
+                <div id="emailStatus" class="email-status"></div>
+                <div class="error-message" id="error_email"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" class="form-control" placeholder="Enter password (min 6 characters)" required>
+                <div class="error-message" id="error_password"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="user_type">User Type</label>
+                <select id="user_type" name="user_type" class="form-control" required>
+                    <option value="">-- Select User Type --</option>
+                    <option value="Employee">Employee</option>
+                    <option value="Dealer">Dealer</option>
+                </select>
+                <div class="error-message" id="error_user_type"></div>
+            </div>
+
+            <button type="submit" class="btn-register">Register</button>
+        </form>
+
+        <div class="login-link">
+            Already have an account? <a href="<?php echo base_url('auth/login'); ?>">Login here</a>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        const baseUrl = '<?php echo base_url(); ?>';
+        let emailCheckTimeout;
+
+        // Email validation with server check
+        document.getElementById('email').addEventListener('change', function() {
+            const email = this.value;
+            const emailStatus = document.getElementById('emailStatus');
+            
+            if (!email) {
+                emailStatus.textContent = '';
+                return;
+            }
+
+            // Simple email format validation
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                emailStatus.textContent = 'Invalid email format';
+                emailStatus.className = 'email-status email-exists';
+                return;
+            }
+
+            // Check if email exists on server
+            clearTimeout(emailCheckTimeout);
+            emailCheckTimeout = setTimeout(() => {
+                fetch(baseUrl + 'auth/check_email', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: 'email=' + encodeURIComponent(email)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.exists) {
+                        emailStatus.textContent = 'Email already registered';
+                        emailStatus.className = 'email-status email-exists';
+                    } else {
+                        emailStatus.textContent = 'Email available';
+                        emailStatus.className = 'email-status email-available';
+                    }
+                });
+            }, 500);
+        });
+
+        // Form validation - Client side
+        function validateForm() {
+            const firstName = document.getElementById('first_name').value.trim();
+            const lastName = document.getElementById('last_name').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            const userType = document.getElementById('user_type').value;
+
+            let isValid = true;
+
+            // Clear previous errors
+            document.querySelectorAll('.error-message').forEach(el => el.style.display = 'none');
+
+            // Validation
+            if (firstName.length < 2) {
+                showError('error_first_name', 'First name must be at least 2 characters');
+                isValid = false;
+            }
+
+            if (lastName.length < 2) {
+                showError('error_last_name', 'Last name must be at least 2 characters');
+                isValid = false;
+            }
+
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                showError('error_email', 'Enter valid email address (e.g., user@example.com)');
+                isValid = false;
+            }
+
+            if (password.length < 6) {
+                showError('error_password', 'Password must be at least 6 characters');
+                isValid = false;
+            }
+
+            if (!userType) {
+                showError('error_user_type', 'Please select user type');
+                isValid = false;
+            }
+
+            return isValid;
+        }
+
+        function showError(elementId, message) {
+            const errorEl = document.getElementById(elementId);
+            errorEl.textContent = message;
+            errorEl.style.display = 'block';
+        }
+
+        // Form submission via AJAX
+        document.getElementById('registrationForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            if (!validateForm()) {
+                return;
+            }
+
+            const formData = new FormData(this);
+
+            fetch(baseUrl + 'auth/do_register', {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                const alertContainer = document.getElementById('alertContainer');
+                if (data.success) {
+                    alertContainer.innerHTML = '<div class="alert alert-success alert-dismissible fade show">Registration successful! Redirecting to login...</div>';
+                    setTimeout(() => {
+                        window.location.href = baseUrl + data.redirect;
+                    }, 1500);
+                } else {
+                    alertContainer.innerHTML = '<div class="alert alert-danger alert-dismissible fade show">' + data.message + '</div>';
+                    if (data.errors) {
+                        Object.keys(data.errors).forEach(key => {
+                            showError('error_' + key, data.errors[key]);
+                        });
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                document.getElementById('alertContainer').innerHTML = '<div class="alert alert-danger">An error occurred. Please try again.</div>';
+            });
+        });
+    </script>
+</body>
+</html>
